@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vintage.Api/Vintage.Api.csproj" />
+    <Project Path="src/Vintage.Application/Vintage.Application.csproj" />
+    <Project Path="src/Vintage.Domain/Vintage.Domain.csproj" />
+    <Project Path="src/Vintage.Infrastructure/Vintage.Infrastructure.csproj" />
+  </Folder>
+</Solution>
