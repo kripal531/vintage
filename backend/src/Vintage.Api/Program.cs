@@ -16,6 +16,13 @@ using Vintage.Infrastructure.Services;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
+// Hosting platforms (e.g. Render's fromService "host") supply bare host names - add https:// where missing.
+static string? WithScheme(string? v) =>
+    string.IsNullOrWhiteSpace(v) || v.Contains("://") ? v : "https://" + v.Trim().TrimEnd('/');
+if (WithScheme(config["Site:PublicUrl"]) is { } publicUrl) config["Site:PublicUrl"] = publicUrl;
+foreach (var origin in config.GetSection("Cors:AllowedOrigins").GetChildren())
+    origin.Value = WithScheme(origin.Value);
+
 // ---------- Layers ----------
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
@@ -78,7 +85,16 @@ builder.Services.AddRateLimiter(o =>
 });
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Behind a hosting platform's load balancer (Render, Azure, Nginx) the proxy address is not known in advance.
+    // Only enable this when the app is not directly reachable from the internet.
+    if (config.GetValue("Hosting:TrustAllProxies", false))
+    {
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+    }
+});
 
 // The web root must exist before Build() so the static-file provider can serve /uploads.
 Directory.CreateDirectory(Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "uploads"));
@@ -103,7 +119,8 @@ app.UseStatusCodePages();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
-    app.UseHttpsRedirection();
+    // Behind a platform proxy (Render, Azure) HTTPS is terminated and enforced at the edge.
+    if (!config.GetValue("Hosting:TrustAllProxies", false)) app.UseHttpsRedirection();
 }
 app.Use(async (ctx, next) =>
 {

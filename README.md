@@ -113,6 +113,26 @@ The site does **not** invent personal or business facts. Replace or confirm in A
 - [ ] Clear the "Preview site" notice (Settings → Site-wide notice)
 - [ ] Set `Site:PublicUrl` and the domain in `frontend/public/robots.txt`
 
+## Free deployment on Render.com (one click, from this repo)
+
+`render.yaml` defines everything: a free PostgreSQL database, the API (Docker, `backend/Dockerfile`) and the
+React site (static). No credit card is needed for the free plan.
+
+1. Sign in at https://render.com with **GitHub** and allow access to this repository.
+2. **New → Blueprint →** select the `vintage` repository → Render reads `render.yaml`.
+3. Fill the two values it asks for: `SeedAdmin__Email` and `SeedAdmin__Password`
+   (min 10 characters with an upper-case letter, a number and a symbol). Click **Apply**.
+4. Wait for the first build (about 5-10 min). The site URL is shown on the `navneet-vintage-web` service, e.g.
+   `https://navneet-vintage-web.onrender.com`; the admin is at `/admin`.
+
+Migrations, demo content and the admin user are created automatically on first start.
+Every `git push` to `main` redeploys.
+
+**Free-plan limits:** the API sleeps after 15 minutes without visitors (the first request then takes about a minute);
+the free database **expires after 30 days** (upgrade it, or point `ConnectionStrings__Vintage` at a free
+[Neon](https://neon.tech) database — URL-style connection strings are supported); uploaded images are stored on the
+container's disk and are **lost on each redeploy** (use object storage for production).
+
 ## Production deployment (summary)
 
 - **Database:** managed PostgreSQL (Azure Database for PostgreSQL, AWS RDS, or a VPS). Apply `01_schema.sql` or run

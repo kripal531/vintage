@@ -1,0 +1,71 @@
+# Render Blueprint: free PostgreSQL + ASP.NET Core API (Docker) + React static site.
+# Deploy: render.com -> New -> Blueprint -> select this repository -> fill the two SeedAdmin values -> Apply.
+
+databases:
+  - name: vintage-db
+    databaseName: vintage
+    user: vintage
+    plan: free
+
+services:
+  - type: web
+    name: navneet-vintage-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ConnectionStrings__Vintage
+        fromDatabase:
+          name: vintage-db
+          property: connectionString
+      - key: Jwt__SigningKey
+        generateValue: true
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Database__SeedOnStartup
+        value: "true"
+      - key: Hosting__TrustAllProxies
+        value: "true"
+      - key: SeedAdmin__Email
+        sync: false
+      - key: SeedAdmin__Password
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        fromService:
+          type: web
+          name: navneet-vintage-web
+          property: host
+      - key: Site__PublicUrl
+        fromService:
+          type: web
+          name: navneet-vintage-web
+          property: host
+
+  - type: web
+    name: navneet-vintage-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && VITE_API_BASE_URL=https://$API_HOST npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: API_HOST
+        fromService:
+          type: web
+          name: navneet-vintage-api
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
